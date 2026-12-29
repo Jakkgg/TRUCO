@@ -281,9 +281,9 @@ const BASE_PALO={o:0,c:10,e:20,b:30};
 const cargaCartas=new THREE.TextureLoader();
 const datosImg={};
 function rutaCarta(c){
- if(!c)return 'cartas/back.png';
+ if(!c)return 'cartas/back.PNG';
  const n=num(c),p=palo(c),indice=ARCHIVO_CARTA[n];
- return 'cartas/'+(BASE_PALO[p]+indice+1)+'.png';
+ return 'cartas/'+(BASE_PALO[p]+indice+1)+'.PNG';
 }
 function cara(c){
  if(tex[c])return tex[c];
@@ -292,13 +292,20 @@ function cara(c){
  const x=v.getContext('2d');x.fillStyle=c?'#f5edda':'#17354a';x.fillRect(0,0,128,192);
  x.strokeStyle='#c9974e';x.lineWidth=4;x.strokeRect(5,5,118,182);
  const t=tex[c]=new THREE.CanvasTexture(v);
- cargaCartas.load(rutaCarta(c),im=>{
-  
-  t.image=im;t.needsUpdate=true;
-  const cv=document.createElement('canvas');cv.width=im.naturalWidth||im.width;cv.height=im.naturalHeight||im.height;
-  cv.getContext('2d').drawImage(im,0,0);datosImg[c]=cv.toDataURL('image/png');
-  pintar();
- },undefined,()=>{console.warn('No se pudo cargar '+rutaCarta(c));});
+ const base=rutaCarta(c);
+ const candidatos=[base.replace(/\.png$/i,'.webp'),base,base.replace(/\.png$/i,'.jpg'),base.replace(/\.png$/i,'.jpeg')];
+ let intento=0;
+ const cargarSiguiente=()=>{
+  if(intento>=candidatos.length){console.warn('No se encontró la imagen de la carta:',candidatos);return;}
+  const url=candidatos[intento++];
+  cargaCartas.load(url,im=>{
+   t.image=im;t.needsUpdate=true;
+   const cv=document.createElement('canvas');cv.width=im.naturalWidth||im.width;cv.height=im.naturalHeight||im.height;
+   cv.getContext('2d').drawImage(im,0,0);datosImg[c]=cv.toDataURL('image/png');
+   pintar();
+  },undefined,cargarSiguiente);
+ };
+ cargarSiguiente();
  return t;
 }
 const img=c=>{cara(c);return datosImg[c]||''};
