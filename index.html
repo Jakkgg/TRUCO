@@ -183,12 +183,25 @@ function cantar(s,c){
    S.vs={n:(S.vs?S.vs.n:0)+1,t:p.t=='flor'?'FLOR':'ENVIDO',pts,g:eq(w),j:h.s.filter(x=>p.t!='flor'||tieneFlor(orig(x))).map(x=>({n:S.pl[x].name,e:eq(x),v:tanto(orig(x))}))};sumar(eq(w),pts)}
  }
 }
+/* respuesta de los bots al truco: casi siempre se la bancan, a veces suben y a veces mienten */
+function trucoBot(s){
+ const h=S.h,p=h.pend,t=eq(s),mios=h.s.filter(x=>S.pl[x].bot&&eq(x)==t),b=h.wins.length,baza=h.mesa.filter(x=>x.b==b);
+ const f=mios.flatMap(x=>S.cartas[x]).concat(baza.filter(x=>eq(x.s)==t).map(x=>x.c)).map(fuerza).sort((a,z)=>z-a),top=f[0]||0,seg=f[1]||0;
+ const gane=h.wins.filter(w=>w==t).length,perdi=h.wins.filter(w=>w==1-t).length,pardas=h.wins.filter(w=>w<0).length,subir=p.lv==1?'Retruco':'Vale cuatro';
+ if(p.lv<3&&(seg>=12||(top>=13&&gane>perdi)))return subir;
+ /* si no querer ya les da la partida, no hay nada que perder */
+ if(S.score[p.by]+p.lv>=S.cfg.pts)return'Quiero';
+ const bueno=top>=[9,10,11][p.lv-1]||(p.lv==1&&seg>=7)||((gane>perdi||pardas)&&top>=[7,8,10][p.lv-1]);
+ /* mentira fija por mano y nivel, para que no cambie de idea cada vez que se redibuja */
+ const dado=[...(S.mano+'-'+S.d+'-'+p.lv+'-'+s+S.cartas[s].join(''))].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7)%100;
+ return bueno||dado<[65,35,20][p.lv-1]?'Quiero':'No quiero';
+}
 function bot(){
  if(S.fase!='juego'||S.h.fin)return;
  for(const s of S.h.s){if(!S.pl[s].bot)continue;const o=opciones(s),k=S.cartas[s],p=S.h.pend;
   if(!o.length||(p&&S.h.s.some(x=>eq(x)!=p.by&&!S.pl[x].bot)))continue;
   if(o.includes('Flor'))return{t:'canto',s,c:'Flor'};
-  if(p){const si=p.t=='env'?tanto(k)>=27:p.t=='flor'?true:k.some(c=>fuerza(c)>=9);return{t:'canto',s,c:si?'Quiero':o.includes('No quiero')?'No quiero':'Me achico'}}
+  if(p){if(p.t=='truco'){const c=trucoBot(s);if(o.includes(c))return{t:'canto',s,c}}const si=p.t=='env'?tanto(k)>=27:p.t=='flor'?true:false;return{t:'canto',s,c:si?'Quiero':o.includes('No quiero')?'No quiero':'Me achico'}}
   if(o.includes('Envido')&&tanto(k)>=29)return{t:'canto',s,c:'Envido'};
   if(o.includes('Truco')&&k.some(c=>fuerza(c)>=12))return{t:'canto',s,c:'Truco'};
   const orden=[...k].sort((a,b)=>fuerza(a)-fuerza(b)),riv=S.h.mesa.filter(x=>x.b==S.h.wins.length&&eq(x.s)!=eq(s)),m=Math.max(0,...riv.map(x=>fuerza(x.c)));
